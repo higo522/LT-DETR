@@ -1,0 +1,108 @@
+"""Build and run the lightly-train calls for the cross-validation experiments."""
+
+from __future__ import annotations
+
+import copy
+import os
+from pathlib import Path
+
+from ltdetr import config
+from ltdetr.data import Split
+
+
+def backbone_weights_path() -> Path:
+    """Return the DINOv3 ConvNeXt-Small backbone weights, downloading them if needed.
+
+    Configuration B needs these weights as an explicit file path. lightly-train
+    would otherwise fall back to a random backbone. The file is stored in
+    lightly-train's model cache ($LIGHTLY_TRAIN_MODEL_CACHE_DIR, default
+    ~/.cache/lightly-train/models). On clusters without internet access, copy
+    the file there before training.
+    """
+    from lightly_train._models.dinov3 import dinov3_package
+
+    info = dinov3_package.MODEL_NAME_TO_INFO["convnext-small"]
+    assert info["local_path"] == config.DINOV3_BACKBONE_FILE
+    return dinov3_package._maybe_download_weights(model_getter=info)
+
+
+def train_kwargs(
+    config_name: str,
+    split: Split,
+    out_dir: str | os.PathLike,
+    *,
+    steps: int | None = None,
+    use_wandb: bool = True,
+    wandb_project: str | None = None,
+) -> dict:
+    """Keyword arguments for ``lightly_train.train_object_detection``.
+
+    ``steps`` overrides the configuration's number of steps (warmup scales with
+    it). Use it only for quick demos: the paper uses the defaults in
+    ``config.CONFIGS``.
+    """
+    cfg = config.CONFIGS[config_name]
+    steps = cfg["steps"] if steps is None else steps
+    val_every = min(cfg["val_every_num_steps"], steps)
+
+    model_args = copy.deepcopy(cfg["model_args"])
+    if cfg.get("needs_dinov3_backbone"):
+        model_args["backbone_weights"] = str(backbone_weights_path())
+    model_args["scheduler_warmup_steps"] = steps // 10
+    model_args["ema_warmup_steps"] = steps // 10
+
+    logger_args: dict = {"val_every_num_steps": val_every}
+    if use_wandb:
+        logger_args["wandb"] = {
+            "project": wandb_project or f"LTDETR_{cfg['experiment']}",
+            "name": split.run_name,
+            "log_model": False,
+        }
+
+    return dict(
+        out=str(out_dir),
+        model=cfg["model"],
+        overwrite=True,
+        batch_size=config.BATCH_SIZE,
+        steps=steps,
+        accelerator="gpu",
+        devices=1,
+        data={
+            "path": str(split.path),
+            "train": "images/train",
+            "val": "images/val",
+            "names": dict(config.CLASS_NAMES),
+        },
+        logger_args=logger_args,
+        save_checkpoint_args={
+            "save_every_num_steps": 10000,
+            "save_last": False,
+            # Keep the checkpoint with the highest validation mAP50:95.
+            "save_best": True,
+        },
+        transform_args=copy.deepcopy(config.TRANSFORM_ARGS),
+        model_args=model_args,
+    )
+
+
+def run_dir(experiments_dir: str | os.PathLike, config_name: str, split: Split) -> Path:
+    """Output directory of one training run, e.g. experiments/config_C/fold_1_..._fold2_val."""
+    return Path(experiments_dir) / config.CONFIGS[config_name]["experiment"] / split.slug
+
+
+def train(
+    config_name: str,
+    split: Split,
+    experiments_dir: str | os.PathLike = config.DEFAULT_EXPERIMENTS_DIR,
+    **kwargs,
+) -> Path:
+    """Train one model on one cross-validation split and return its run directory."""
+    import lightly_train
+
+    out_dir = run_dir(experiments_dir, config_name, split)
+    lightly_train.train_object_detection(**train_kwargs(config_name, split, out_dir, **kwargs))
+    if kwargs.get("use_wandb", True):
+        import wandb
+
+        wandb.finish()
+    return out_dir

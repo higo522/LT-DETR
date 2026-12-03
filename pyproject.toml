@@ -1,7 +1,38 @@
 [project]
-name = "lightly-train"
-version = "0.1.0"
-description = "Add your description here"
+name = "ltdetr-moose-deer"
+version = "1.0.0"
+description = "LT-DETR for automated detection of moose and deer in thermal UAV imagery (Goto et al., 2026, Ecological Informatics)"
 readme = "README.md"
-requires-python = ">=3.12"
-dependencies = []
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Hiroto Goto" }]
+requires-python = ">=3.11"
+# Direct dependencies, pinned to the versions used for the paper.
+# requirements.txt holds the full pinned environment.
+dependencies = [
+    "lightly-train==0.13.2",
+    "torch==2.9.1",
+    "torchvision==0.24.1",
+    "supervision==0.27.0",
+    "wandb==0.23.1",
+    "numpy==2.4.1",
+    "pandas==3.0.3",
+    "scipy==1.16.3",
+    "matplotlib==3.10.8",
+    "pillow==12.1.0",
+    "tqdm==4.67.1",
+]
+
+[project.optional-dependencies]
+notebook = ["jupyterlab", "ipykernel", "nbconvert", "tabulate"]
+
+[project.urls]
+Paper = "https://doi.org/10.1016/j.ecoinf.2026.104068"
+Dataset = "https://doi.org/10.5281/zenodo.20018687"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["ltdetr"]
