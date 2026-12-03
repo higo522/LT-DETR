@@ -42,6 +42,8 @@ def main():
             print(f"{i:2d}  {s.run_name}")
         return
 
+    if not args.all and not 0 <= args.task_id < len(splits):
+        p.error(f"--task-id must be between 0 and {len(splits) - 1} (found {len(splits)} splits in the data root)")
     selected = splits if args.all else [splits[args.task_id]]
     cfg = config.CONFIGS[args.config]
     for split in selected:

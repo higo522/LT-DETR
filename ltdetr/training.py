@@ -19,11 +19,34 @@ def backbone_weights_path() -> Path:
     ~/.cache/lightly-train/models). On clusters without internet access, copy
     the file there before training.
     """
+    # lightly-train 0.13.2 has no public API for this; use the same helper it
+    # uses internally, so the file lands where lightly-train expects it.
     from lightly_train._models.dinov3 import dinov3_package
 
-    info = dinov3_package.MODEL_NAME_TO_INFO["convnext-small"]
-    assert info["local_path"] == config.DINOV3_BACKBONE_FILE
-    return dinov3_package._maybe_download_weights(model_getter=info)
+    info = dinov3_package.MODEL_NAME_TO_INFO.get("convnext-small", {})
+    if info.get("local_path") != config.DINOV3_BACKBONE_FILE:
+        raise RuntimeError(
+            f"lightly-train {_lightly_train_version()} does not describe the DINOv3 ConvNeXt-Small "
+            f"backbone as expected ({config.DINOV3_BACKBONE_FILE}). The paper used lightly-train==0.13.2."
+        )
+    try:
+        return dinov3_package._maybe_download_weights(model_getter=info)
+    except OSError as e:  # urllib errors subclass OSError
+        from lightly_train._env import Env
+
+        cache = Env.LIGHTLY_TRAIN_MODEL_CACHE_DIR.value.expanduser().resolve()
+        raise RuntimeError(
+            f"Could not download the DINOv3 backbone weights ({e}). Without internet access "
+            f"(e.g. on cluster compute nodes), download {info['default_weights']} on a machine with "
+            f"access and place it at {cache / config.DINOV3_BACKBONE_FILE} "
+            f"(set LIGHTLY_TRAIN_MODEL_CACHE_DIR to change the folder)."
+        ) from e
+
+
+def _lightly_train_version() -> str:
+    from importlib.metadata import version
+
+    return version("lightly-train")
 
 
 def train_kwargs(

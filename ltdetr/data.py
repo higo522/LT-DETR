@@ -123,7 +123,11 @@ def extract_zip(zip_path: str | os.PathLike, dest: str | os.PathLike) -> Path:
     dest = Path(dest)
     source = dest / "organized"
     if not source.is_dir():
+        root = dest.resolve()
         with zipfile.ZipFile(zip_path) as z:
+            for member in z.namelist():  # refuse members that would land outside dest
+                if not (root / member).resolve().is_relative_to(root):
+                    raise ValueError(f"Unsafe path in archive: {member}")
             z.extractall(dest)
     return source
 

@@ -125,16 +125,13 @@ def prf_from_confusion(cm: np.ndarray) -> dict[str, dict[str, float]]:
 
 
 def map_per_class(predictions, targets) -> dict[str, dict[str, float]]:
-    """mAP50 and mAP50:95 per class and averaged over classes."""
-    from supervision.metrics import MeanAveragePrecision
+    """mAP50 and mAP50:95 per class and averaged over classes.
 
-    ap = MeanAveragePrecision().update(predictions, targets).compute().ap_per_class
-    # ap has one row per class present and one column per IoU threshold (0.50:0.95).
-    return {
-        "M": {"mAP50": ap[0, 0], "mAP50:95": ap[0].mean()},
-        "D": {"mAP50": ap[1, 0], "mAP50:95": ap[1].mean()},
-        "A": {"mAP50": ap[:, 0].mean(), "mAP50:95": ap.mean()},
-    }
+    Same values as the original eval.py (ap_per_class[0] / [1]) when both
+    classes occur, which is the case for every test fold. Classes are looked
+    up by id, so a missing class gives NaN instead of an IndexError.
+    """
+    return map_by_class_id(predictions, targets)
 
 
 def evaluate_predictions(predictions, targets, conf_threshold=config.CONF_THRESHOLD) -> dict[str, dict[str, float]]:
@@ -205,7 +202,7 @@ def image_size_category(image_path: str, target: sv.Detections) -> str | None:
 
 
 def map_by_class_id(predictions, targets) -> dict[str, dict[str, float]]:
-    """Like map_per_class, but safe when a class is missing from the subset (gives NaN)."""
+    """mAP50 / mAP50:95 per class id (NaN for a class without ground truth) and their mean."""
     from supervision.metrics import MeanAveragePrecision
 
     res = MeanAveragePrecision().update(predictions, targets).compute()
