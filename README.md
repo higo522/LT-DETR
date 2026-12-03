@@ -138,6 +138,7 @@ One Config C run takes about 1–2 h on a single A100 / RTX A4000. A and B take 
 On a SLURM cluster, all 20 runs can be started as a job array (edit the account and modules first):
 
 ```bash
+mkdir -p logs
 sbatch --export=ALL,CONFIG=C slurm/train.sbatch
 sbatch --export=ALL,CONFIG=C slurm/evaluate.sbatch
 ```

@@ -52,7 +52,7 @@ def main():
     df = pd.read_csv(args.csv)
     n_runs = df.groupby(["Test Fold", "Val Model"]).ngroups
     avg = mean_curve(args.csv)
-    ax = plot(avg, n_runs)
+    plot(avg, n_runs)
     plt.tight_layout()
     png = args.csv.with_suffix(".png")
     plt.savefig(png, dpi=150)
@@ -64,7 +64,6 @@ def main():
     print(avg.to_string(index=False, float_format="%.4f"))
     best = avg.loc[avg["F1"].idxmax()]
     print(f"\nBest mean F1 = {best['F1']:.4f} at confidence {best['Conf Threshold']:.2f}")
-    del ax
 
 
 if __name__ == "__main__":

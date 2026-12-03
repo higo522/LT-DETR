@@ -2,6 +2,7 @@
 # Train one pretraining configuration on all 20 cross-validation splits as a
 # SLURM job array (one split per array task).
 #
+#   mkdir -p logs                    # SLURM needs the log folder before the job starts
 #   sbatch --export=ALL,CONFIG=C slurm/train.sbatch
 #   sbatch --export=ALL,CONFIG=A --time=24:00:00 slurm/train.sbatch
 #
@@ -19,17 +20,17 @@
 #SBATCH --time=12:00:00
 #SBATCH --output=logs/%x_%A_%a.out
 
-set -euo pipefail
-: "${CONFIG:?set CONFIG=A, B or C, e.g. sbatch --export=ALL,CONFIG=C slurm/train.sbatch}"
-
 module load StdEnv/2023 python/3.11 opencv gcc arrow/25.0.0
 source "${VENV:-$PWD/.venv}/bin/activate"
+set -euo pipefail  # after module/venv setup, which may use unset variables
+: "${CONFIG:?set CONFIG=A, B or C, e.g. sbatch --export=ALL,CONFIG=C slurm/train.sbatch}"
 
 # Compute nodes on many clusters have no internet access:
 # * log to Weights & Biases offline and run `wandb sync` from a login node later;
 # * pre-fill the model cache from a login node, e.g.
-#     python -c "from ltdetr.training import backbone_weights_path; backbone_weights_path()"          # config B
-#     python -c "from lightly_train._task_models.task_model_helpers import download_checkpoint as d; d('dinov3/convnext-small-ltdetr-coco')"  # config C
+#     export LIGHTLY_TRAIN_MODEL_CACHE_DIR=$PWD/model_cache
+#     python -c "from ltdetr.training import backbone_weights_path; backbone_weights_path()"   # config B
+#     python -c "from lightly_train._task_models.task_model_helpers import download_checkpoint as d; d('dinov3/convnext-small-ltdetr-coco')"   # config C
 export WANDB_MODE=offline
 export WANDB_DIR=${WANDB_DIR:-$PWD/wandb}
 export WANDB__SERVICE_WAIT=300

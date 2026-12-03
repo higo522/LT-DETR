@@ -48,8 +48,10 @@ def train_kwargs(
     model_args = copy.deepcopy(cfg["model_args"])
     if cfg.get("needs_dinov3_backbone"):
         model_args["backbone_weights"] = str(backbone_weights_path())
-    model_args["scheduler_warmup_steps"] = steps // 10
-    model_args["ema_warmup_steps"] = steps // 10
+    # Warmup over the first 10 % of the steps (1200 for Config C). At least 1,
+    # because lightly-train divides by the EMA warmup (only matters for --steps < 10).
+    model_args["scheduler_warmup_steps"] = max(1, steps // 10)
+    model_args["ema_warmup_steps"] = max(1, steps // 10)
 
     logger_args: dict = {"val_every_num_steps": val_every}
     if use_wandb:

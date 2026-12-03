@@ -145,12 +145,28 @@ def evaluate_predictions(predictions, targets, conf_threshold=config.CONF_THRESH
 
 
 def runs_for_fold(experiment_dir: str | os.PathLike, test_fold: str) -> list[Path]:
-    """Run directories of one test fold (one per inner split), sorted."""
+    """Run directories of one test fold (one per inner split), sorted.
+
+    Runs without an exported best checkpoint (unfinished or failed) are skipped
+    with a warning.
+    """
+    import warnings
+
     from ltdetr.data import slugify
 
-    prefix = slugify(test_fold)
     exp = Path(experiment_dir)
-    return sorted(d for d in exp.iterdir() if d.is_dir() and d.name.startswith(prefix))
+    if not exp.is_dir():
+        raise FileNotFoundError(f"Experiment folder not found: {exp}")
+    prefix = slugify(test_fold)
+    runs = []
+    for d in sorted(d for d in exp.iterdir() if d.is_dir() and d.name.startswith(prefix)):
+        if checkpoint_path(d).exists():
+            runs.append(d)
+        else:
+            warnings.warn(f"Skipping {d.name}: no {checkpoint_path(d).relative_to(d)}", stacklevel=2)
+    if len(runs) != 4:
+        warnings.warn(f"{test_fold}: expected 4 runs, found {len(runs)} in {exp}", stacklevel=2)
+    return runs
 
 
 def split_name(run_dir: Path) -> str:
