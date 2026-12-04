@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "LT-DETR for automated detection of moose and deer in thermal UAV imagery"
+type: software
+license: MIT
+repository-code: "https://github.com/higo522/LT-DETR"
+authors:
+  - family-names: Goto
+    given-names: Hiroto
+    affiliation: "University of British Columbia"
+references:
+  - type: dataset
+    title: "Thermal UAV imagery for Moose and Deer Detection"
+    authors:
+      - family-names: Goto
+        given-names: Hiroto
+    doi: "10.5281/zenodo.20018687"
+    year: 2026
+    license: CC-BY-4.0
+preferred-citation:
+  type: article
+  title: "Automated detection of moose and deer in thermal imagery using unmanned aerial vehicles and deep learning"
+  authors:
+    - family-names: Goto
+      given-names: Hiroto
+    - family-names: Coops
+      given-names: Nicholas C.
+    - family-names: Stenhouse
+      given-names: Gordon
+    - family-names: Yi
+      given-names: Kwang Moo
+    - family-names: Hambrecht
+      given-names: Leonard
+    - family-names: Solmundson
+      given-names: Kirsten
+  journal: "Ecological Informatics"
+  volume: 99
+  start: 104068
+  year: 2026
+  doi: "10.1016/j.ecoinf.2026.104068"
